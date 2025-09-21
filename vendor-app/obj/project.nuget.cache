@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "dgSpecHash": "dqdj1neeZYA=",
+  "success": true,
+  "projectFilePath": "E:\\TestProject\\vendor-app\\vendor-app\\vendor-app.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\enixm\\.nuget\\packages\\microsoft.aspnetcore.openapi\\9.0.8\\microsoft.aspnetcore.openapi.9.0.8.nupkg.sha512",
+    "C:\\Users\\enixm\\.nuget\\packages\\microsoft.openapi\\1.6.17\\microsoft.openapi.1.6.17.nupkg.sha512"
+  ],
+  "logs": []
+}
