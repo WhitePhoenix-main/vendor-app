@@ -1,4 +1,4 @@
-@vendor_app_HostAddress = http://localhost:5190
+@vendor_app_HostAddress = https://localhost:5190
 
 GET {{vendor_app_HostAddress}}/weatherforecast/
 Accept: application/json
