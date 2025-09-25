@@ -1,5 +1,5 @@
 'use client';
-import {useGetBrandsQuery} from '../services/catalogApi';
+import {useGetBrandsQuery} from '@/services/catalogApi';
 
 type Props = { value?: number; onChange: (id: number | undefined) => void };
 export default function BrandSelect({value, onChange}: Props) {
