@@ -1,39 +1,55 @@
 'use client';
-import {useEffect} from 'react';
-import {useAcquireMutation, useHeartbeatMutation, useReleaseMutation} from '../services/machineApi';
+
+import { useEffect, useRef } from 'react';
+import { ensureLeaseOnce, renewLease, getToken, attachAutoReleaseOnPageHide } from '@/lib/lease';
+
+const RENEW_MS = 5_000; // меньше TTL (2 мин) с запасом
 
 export default function MachineLease() {
-    const [acquire] = useAcquireMutation();
-    const [heartbeat] = useHeartbeatMutation();
-    const [release] = useReleaseMutation();
+    const didInit = useRef(false);
+    // Храним id интервала в ref и типизируем кроссплатформенно
+    const renewTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
     useEffect(() => {
-        const ownerId = (() => {
-            if (typeof window === 'undefined') return 'srv';
-            let v = localStorage.getItem('vm_owner');
-            if (!v) {
-                v = crypto.randomUUID();
-                localStorage.setItem('vm_owner', v);
-            }
-            return v;
+        if (didInit.current) return;
+        didInit.current = true;
+
+        const detachAutoRelease = attachAutoReleaseOnPageHide();
+        let alive = true;
+
+        (async () => {
+            const token = await ensureLeaseOnce();
+            if (!token) return;
+
+            renewTimerRef.current = setInterval(async () => {
+                if (!alive) return;
+
+                const t = getToken();
+                if (!t) {
+                    if (renewTimerRef.current) {
+                        clearInterval(renewTimerRef.current);
+                        renewTimerRef.current = null;
+                    }
+                    return;
+                }
+
+                const ok = await renewLease(t);
+                if (!ok && renewTimerRef.current) {
+                    clearInterval(renewTimerRef.current);
+                    renewTimerRef.current = null;
+                }
+            }, RENEW_MS);
         })();
-        let running = true;
-        acquire({ownerId}).unwrap().then(() => {
-            const t = setInterval(() => {
-                if (running) heartbeat({ownerId});
-            }, 8000);
-            (window as any).__vm_t = t;
-        });
-        const onUnload = () => {
-            release({ownerId});
-        };
-        window.addEventListener('beforeunload', onUnload);
+
         return () => {
-            running = false;
-            const t = (window as any).__vm_t as number | undefined;
-            if (t) clearInterval(t);
-            window.removeEventListener('beforeunload', onUnload);
-            release({ownerId});
+            alive = false;
+            if (renewTimerRef.current) {
+                clearInterval(renewTimerRef.current);
+                renewTimerRef.current = null;
+            }
+            detachAutoRelease();
         };
-    }, [acquire, heartbeat, release]);
+    }, []);
+
     return null;
 }
